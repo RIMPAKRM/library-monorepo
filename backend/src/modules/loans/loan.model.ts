@@ -8,6 +8,7 @@ export enum LoanStatus {
   RETURNED = 'RETURNED',
   OVERDUE = 'OVERDUE',
   LOST = 'LOST',
+  CANCELLED = 'CANCELLED',
 }
 
 export interface ILoanAttributes {
@@ -25,6 +26,16 @@ export interface ILoanAttributes {
 interface ILoanCreationAttributes extends Optional<ILoanAttributes, 'id' | 'createdAt' | 'updatedAt' | 'returnedAt' | 'status'> {}
 
 export class Loan extends Model<ILoanAttributes, ILoanCreationAttributes> implements ILoanAttributes {
+  declare id: string;
+  declare userId: string;
+  declare copyId: string;
+  declare loanedAt: Date;
+  declare dueDate: Date;
+  declare returnedAt?: Date;
+  declare status: LoanStatus;
+  declare createdAt: Date;
+  declare updatedAt: Date;
+
   // Associations
   public readonly user?: User;
   public readonly copy?: BookCopy;
@@ -72,6 +83,14 @@ Loan.init(
       type: DataTypes.ENUM(...Object.values(LoanStatus)),
       allowNull: false,
       defaultValue: LoanStatus.ACTIVE,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
     },
   },
   {
