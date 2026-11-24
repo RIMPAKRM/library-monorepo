@@ -280,3 +280,10 @@ VITE_API_URL=http://localhost:3000/api
 - `zod` — валидация форм
 - `react-hook-form` — формы
 - `eslint`, `prettier`
+---
+
+## Правила после ошибок агента
+
+### Правило 1 — Схема БД только миграциями
+Изменения схемы — исключительно файлами миграций в `backend/src/database/migrations/` через Umzug. `sequelize.sync()` запрещён везде, включая `connectDatabase` и тесты. Новая колонка/ENUM/таблица = новый файл миграции `NNN-name.ts`, зарегистрированный в `migrations/index.ts`.
+
