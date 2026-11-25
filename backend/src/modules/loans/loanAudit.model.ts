@@ -10,7 +10,6 @@ import { Loan, LoanStatus } from '@/modules/loans/loan.model';
  */
 export interface ILoanAuditAttributes {
   id: string;
-  seq: number;
   loanId: string;
   changedById: string;
   oldStatus: LoanStatus | null;
@@ -18,11 +17,10 @@ export interface ILoanAuditAttributes {
   createdAt: Date;
 }
 
-interface ILoanAuditCreationAttributes extends Optional<ILoanAuditAttributes, 'id' | 'seq' | 'createdAt' | 'oldStatus'> {}
+interface ILoanAuditCreationAttributes extends Optional<ILoanAuditAttributes, 'id' | 'createdAt' | 'oldStatus'> {}
 
 export class LoanAuditEntry extends Model<ILoanAuditAttributes, ILoanAuditCreationAttributes> implements ILoanAuditAttributes {
   declare id: string;
-  declare seq: number;
   declare loanId: string;
   declare changedById: string;
   declare oldStatus: LoanStatus | null;
@@ -40,12 +38,6 @@ LoanAuditEntry.init(
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
       primaryKey: true,
-    },
-    seq: {
-      type: DataTypes.BIGINT.UNSIGNED,
-      autoIncrement: true,
-      unique: true,
-      field: 'seq',
     },
     loanId: {
       type: DataTypes.UUID,

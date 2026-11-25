@@ -1,14 +1,13 @@
-import { Loan } from '@/modules/loans/loan.model';
-import { LoanStatus } from '@/modules/loans/loan.model';
-import { BookCopy } from '@/modules/copies/copy.model';
-import { BookCopyStatus } from '@/modules/copies/copy.model';
-import { QueueEntry } from '@/modules/queue/queue.model';
-import { QueueStatus } from '@/modules/queue/queue.model';
+import { Loan, LoanStatus } from '@/modules/loans/loan.model';
+import { assertLoanTransition } from '@/modules/loans/loan.transitions';
+import { LoanAuditEntry } from '@/modules/loans/loanAudit.model';
+import { BookCopy, BookCopyStatus } from '@/modules/copies/copy.model';
+import { QueueEntry, QueueStatus } from '@/modules/queue/queue.model';
 import { Book } from '@/modules/books/book.model';
 import { bookService } from '@/modules/books/book.service';
-import { User } from '@/modules/users/user.model';
+import { User, UserRole } from '@/modules/users/user.model';
 import { sequelize } from '@/config/database';
-import { NotFoundError, ConflictError } from '@/shared/exceptions/AppError';
+import { NotFoundError, ConflictError, ForbiddenError } from '@/shared/exceptions/AppError';
 import { IPaginatedResponse, IQueryParams } from '@/modules/shared/types';
 import { Op, Transaction } from 'sequelize';
 import { env } from '@/config/env';
@@ -32,7 +31,7 @@ export interface ILoanListParams extends IQueryParams {
 
 export class LoanService {
   /** Create a loan (borrow a book) */
-  async createLoan(data: ICreateLoanData): Promise<{ loan: Loan; message: string }> {
+  async createLoan(data: ICreateLoanData, actorId: string): Promise<{ loan: Loan; message: string }> {
     const transaction: Transaction = await sequelize.transaction();
     let bookId = '';
 
@@ -88,6 +87,8 @@ export class LoanService {
           dueDate,
           status: LoanStatus.ACTIVE,
         }, { transaction });
+
+        await this.writeAuditEntry(loan.id, actorId, null, LoanStatus.ACTIVE, transaction);
 
         message = 'Book borrowed successfully';
 
@@ -148,36 +149,30 @@ export class LoanService {
   }
 
   /** Return a book */
-  async returnLoan(loanId: string, userId?: string): Promise<{ loan: Loan; message: string }> {
+  async returnLoan(loanId: string, actorId?: string): Promise<{ loan: Loan; message: string }> {
     const transaction: Transaction = await sequelize.transaction();
     let bookId = '';
 
     try {
-      const loan = await Loan.findByPk(loanId, {
-        transaction,
-        lock: transaction.LOCK.UPDATE,
-      });
+      const loan = await this.getLoanForStatusChange(loanId, transaction);
 
-      if (!loan) {
-        throw new NotFoundError('Loan', loanId);
-      }
-
-      // Check ownership if userId provided
-      if (userId && loan.userId !== userId) {
-        const user = await User.findByPk(userId);
-        if (!user || user.role !== 'MODERATOR') {
-          throw new ConflictError('You can only return your own loans');
+      // Readers may only return their own loans; a foreign loan id is 403.
+      if (actorId && loan.userId !== actorId) {
+        const actor = await User.findByPk(actorId, { transaction });
+        if (!actor || actor.role === UserRole.READER) {
+          throw new ForbiddenError('You can only return your own loans');
         }
       }
 
-      if (loan.status !== LoanStatus.ACTIVE) {
-        throw new ConflictError(`Loan is already ${loan.status}`);
-      }
+      const previousStatus = loan.status;
+      assertLoanTransition(previousStatus, LoanStatus.RETURNED);
 
       const now = new Date();
       loan.returnedAt = now;
       loan.status = LoanStatus.RETURNED;
       await loan.save({ transaction });
+
+      await this.writeAuditEntry(loan.id, actorId ?? loan.userId, previousStatus, LoanStatus.RETURNED, transaction);
 
       // NB: association properties declared on the model class shadow
       // Sequelize getters, so load the copy explicitly.
@@ -191,42 +186,7 @@ export class LoanService {
 
       bookId = copy.bookId;
 
-      const book = await Book.findByPk(copy.bookId, { transaction });
-      if (!book) {
-        throw new NotFoundError('Book');
-      }
-
-      // Find next person in queue for this book
-      const nextInQueue = await QueueEntry.findOne({
-        where: {
-          bookId: book.id,
-          status: QueueStatus.WAITING,
-        },
-        order: [['position', 'ASC']],
-        transaction,
-        lock: transaction.LOCK.UPDATE,
-      });
-
-      let message: string;
-
-      if (nextInQueue) {
-        // Reserve copy for next person in queue
-        copy.status = BookCopyStatus.RESERVED;
-        await copy.save({ transaction });
-
-        nextInQueue.status = QueueStatus.NOTIFIED;
-        nextInQueue.notifiedAt = now;
-        nextInQueue.expiresAt = new Date(Date.now() + env.RESERVATION_HOURS * 60 * 60 * 1000);
-        await nextInQueue.save({ transaction });
-
-        message = 'Book returned. Copy reserved for next person in queue.';
-      } else {
-        // No queue - copy becomes available
-        copy.status = BookCopyStatus.AVAILABLE;
-        await copy.save({ transaction });
-
-        message = 'Book returned successfully. Copy is now available.';
-      }
+      const message = await this.releaseCopy(copy, now, transaction);
 
       await transaction.commit();
 
@@ -244,6 +204,151 @@ export class LoanService {
         await bookService.recalculateCopyCounts(bookId);
       }
     }
+  }
+
+  /** Cancel a loan (reader cancels own active loan; staff cancels any) */
+  async cancelLoan(loanId: string, actorId: string): Promise<{ loan: Loan; message: string }> {
+    const transaction: Transaction = await sequelize.transaction();
+    let bookId = '';
+
+    try {
+      const loan = await this.getLoanForStatusChange(loanId, transaction);
+
+      const actor = await User.findByPk(actorId, { transaction });
+      if (!actor) {
+        throw new NotFoundError('User', actorId);
+      }
+
+      if (actor.role === UserRole.READER && loan.userId !== actorId) {
+        throw new ForbiddenError('You can only cancel your own loans');
+      }
+
+      const previousStatus = loan.status;
+      assertLoanTransition(previousStatus, LoanStatus.CANCELLED);
+
+      const now = new Date();
+      loan.status = LoanStatus.CANCELLED;
+      await loan.save({ transaction });
+
+      await this.writeAuditEntry(loan.id, actorId, previousStatus, LoanStatus.CANCELLED, transaction);
+
+      const copy = await BookCopy.findByPk(loan.copyId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      if (!copy) {
+        throw new NotFoundError('Book copy');
+      }
+
+      bookId = copy.bookId;
+
+      await this.releaseCopy(copy, now, transaction);
+
+      await transaction.commit();
+
+      return {
+        loan: await this.loadLoanWithRelations(loanId),
+        message: 'Loan cancelled. Copy released.',
+      };
+    } catch (error) {
+      if (!(transaction as { finished?: string }).finished) {
+        await transaction.rollback();
+      }
+      throw error;
+    } finally {
+      if (bookId) {
+        await bookService.recalculateCopyCounts(bookId);
+      }
+    }
+  }
+
+  /** Status change journal for a loan (librarian/moderator) */
+  async getLoanHistory(loanId: string): Promise<LoanAuditEntry[]> {
+    const loan = await Loan.findByPk(loanId);
+    if (!loan) {
+      throw new NotFoundError('Loan', loanId);
+    }
+
+    return LoanAuditEntry.findAll({
+      where: { loanId },
+      include: [
+        {
+          model: User,
+          as: 'changedBy',
+          attributes: ['id', 'firstName', 'lastName', 'email', 'role'],
+        },
+      ],
+      order: [['seq', 'ASC']],
+    });
+  }
+
+  /** Load a loan inside a transaction with a row lock and verify it exists */
+  private async getLoanForStatusChange(loanId: string, transaction: Transaction): Promise<Loan> {
+    const loan = await Loan.findByPk(loanId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!loan) {
+      throw new NotFoundError('Loan', loanId);
+    }
+
+    return loan;
+  }
+
+  /**
+   * Free a copy after its loan is closed: if the book queue is not empty the
+   * copy is reserved for the first waiting reader, otherwise it becomes
+   * available. Must be called inside the same transaction as the status change.
+   */
+  private async releaseCopy(copy: BookCopy, now: Date, transaction: Transaction): Promise<string> {
+    const book = await Book.findByPk(copy.bookId, { transaction });
+    if (!book) {
+      throw new NotFoundError('Book');
+    }
+
+    // Find next person in queue for this book
+    const nextInQueue = await QueueEntry.findOne({
+      where: {
+        bookId: book.id,
+        status: QueueStatus.WAITING,
+      },
+      order: [['position', 'ASC']],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (nextInQueue) {
+      // Reserve copy for next person in queue
+      copy.status = BookCopyStatus.RESERVED;
+      await copy.save({ transaction });
+
+      nextInQueue.status = QueueStatus.NOTIFIED;
+      nextInQueue.notifiedAt = now;
+      nextInQueue.expiresAt = new Date(now.getTime() + env.RESERVATION_HOURS * 60 * 60 * 1000);
+      await nextInQueue.save({ transaction });
+
+      return 'Copy reserved for next person in queue.';
+    }
+
+    copy.status = BookCopyStatus.AVAILABLE;
+    await copy.save({ transaction });
+
+    return 'Copy is now available.';
+  }
+
+  /** Write a journal row. Always called inside the status-change transaction. */
+  private async writeAuditEntry(
+    loanId: string,
+    changedById: string,
+    oldStatus: LoanStatus | null,
+    newStatus: LoanStatus,
+    transaction: Transaction,
+  ): Promise<void> {
+    await LoanAuditEntry.create(
+      { loanId, changedById, oldStatus, newStatus },
+      { transaction },
+    );
   }
 
   /** Get my loans */
@@ -350,7 +455,7 @@ export class LoanService {
 
   /** Load loan with relations */
   private async loadLoanWithRelations(loanId: string): Promise<Loan> {
-    return Loan.findByPk(loanId, {
+    const loan = await Loan.findByPk(loanId, {
       include: [
         { model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'email'] },
         {
@@ -360,6 +465,11 @@ export class LoanService {
         },
       ],
     });
+
+    if (!loan) {
+      throw new NotFoundError('Loan', loanId);
+    }
+    return loan;
   }
 }
 
