@@ -13,6 +13,7 @@ import '@/modules/users/user.model';
 import '@/modules/books/book.model';
 import '@/modules/copies/copy.model';
 import '@/modules/loans/loan.model';
+import '@/modules/loans/loanAudit.model';
 import '@/modules/queue/queue.model';
 import '@/modules/auth/refreshToken.model';
 
@@ -24,6 +25,7 @@ import { bookRoutes } from '@/modules/books/book.routes';
 import { copyRoutes } from '@/modules/copies/copy.routes';
 import { loanRoutes } from '@/modules/loans/loan.routes';
 import { queueRoutes } from '@/modules/queue/queue.routes';
+import { reportRoutes } from '@/modules/reports/report.routes';
 
 const app = express();
 
@@ -68,6 +70,7 @@ app.use('/api/books', bookRoutes);
 app.use('/api/copies', copyRoutes); // copy CRUD (/api/copies/:id); nested list/create lives in book routes
 app.use('/api/loans', loanRoutes);
 app.use('/api/queue', queueRoutes);
+app.use('/api/reports', reportRoutes);
 
 // 404 handler
 app.use(notFoundHandler);
@@ -90,7 +93,10 @@ async function start() {
   }
 }
 
-start();
+// Start only when run directly (tests import `app` without listening)
+if (require.main === module) {
+  start();
+}
 
 // Graceful shutdown
 process.on('SIGTERM', () => {
