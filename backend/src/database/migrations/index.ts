@@ -9,6 +9,7 @@ import * as m005 from '@/database/migrations/005-create-queue';
 import * as m006 from '@/database/migrations/006-create-refresh-tokens';
 import * as m007 from '@/database/migrations/007-create-loan-audit-log';
 import * as m008 from '@/database/migrations/008-add-cancelled-loan-status';
+import * as m009 from '@/database/migrations/009-loan-audit-seq';
 
 interface IMigrationModule {
   up(queryInterface: QueryInterface): Promise<void>;
@@ -31,4 +32,5 @@ export const migrationList = [
   wrap('006-create-refresh-tokens', m006),
   wrap('007-create-loan-audit-log', m007),
   wrap('008-add-cancelled-loan-status', m008),
+  wrap('009-loan-audit-seq', m009),
 ];
