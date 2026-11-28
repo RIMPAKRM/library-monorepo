@@ -287,3 +287,6 @@ VITE_API_URL=http://localhost:3000/api
 ### Правило 1 — Схема БД только миграциями
 Изменения схемы — исключительно файлами миграций в `backend/src/database/migrations/` через Umzug. `sequelize.sync()` запрещён везде, включая `connectDatabase` и тесты. Новая колонка/ENUM/таблица = новый файл миграции `NNN-name.ts`, зарегистрированный в `migrations/index.ts`.
 
+### Правило 2 — Диалект MySQL
+База данных — **MySQL**, не PostgreSQL. Используй только операторы Sequelize, поддерживаемые MySQL-диалектом: `Op.like`, `Op.in`, `Op.between` и т.п. Запрещены PostgreSQL-специфичные конструкции (`Op.iLike`, `RETURNING`, `Op.regexp`). Перед использованием незнакомого оператора — проверь диалект или спроси.
+
