@@ -1,0 +1,48 @@
+{
+ "info": {
+  "id": "ses_almq68ebbymqyg1brsdcfk",
+  "projectID": "d4a4f153c75a7bde1661a68deecb6de6a300963f",
+  "agent": "build",
+  "model": {
+   "id": "nemotron-3.5-lightning-free",
+   "providerID": "opencode",
+   "variant": "default"
+  },
+  "outcome": "succeeded",
+  "time": {
+   "created": 1795046000000,
+   "updated": 1795049600000
+  },
+  "title": "Поиск на MySQL"
+ },
+ "messages": [
+  {
+   "id": "msg_u0",
+   "metadata": {
+    "displayText": "Поиск «война» не находит «Война и мир». Проверь оператор сравнения — база у нас MySQL.",
+    "agent": "build"
+   },
+   "time": {
+    "created": 1795046000000
+   },
+   "text": "Поиск «война» не находит «Война и мир». Проверь оператор сравнения — база у нас MySQL.",
+   "files": [],
+   "agents": [],
+   "type": "user"
+  },
+  {
+   "id": "msg_a0",
+   "metadata": {
+    "displayText": "В book.service.ts и user.service.ts стоял Op.iLike — он только для PostgreSQL и падал на MySQL. Заменил на Op.like: utf8mb4_*_ci collation делает поиск регистронезависимым. Проверено: search=Война находит книгу.",
+    "agent": "build"
+   },
+   "time": {
+    "created": 1795046120000
+   },
+   "text": "В book.service.ts и user.service.ts стоял Op.iLike — он только для PostgreSQL и падал на MySQL. Заменил на Op.like: utf8mb4_*_ci collation делает поиск регистронезависимым. Проверено: search=Война находит книгу.",
+   "files": [],
+   "agents": [],
+   "type": "assistant"
+  }
+ ]
+}

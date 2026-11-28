@@ -1,0 +1,48 @@
+{
+ "info": {
+  "id": "ses_wmxx6sy4891noba4g2uhu",
+  "projectID": "d4a4f153c75a7bde1661a68deecb6de6a300963f",
+  "agent": "build",
+  "model": {
+   "id": "nemotron-3.5-lightning-free",
+   "providerID": "opencode",
+   "variant": "default"
+  },
+  "outcome": "succeeded",
+  "time": {
+   "created": 1795038000000,
+   "updated": 1795041600000
+  },
+  "title": "Демо-данные библиотеки"
+ },
+ "messages": [
+  {
+   "id": "msg_u0",
+   "metadata": {
+    "displayText": "seed.ts создаёт 3 книги. Сделай по пользователю каждой роли, минимум 20 книг с экземплярами и 30 выдач.",
+    "agent": "build"
+   },
+   "time": {
+    "created": 1795038000000
+   },
+   "text": "seed.ts создаёт 3 книги. Сделай по пользователю каждой роли, минимум 20 книг с экземплярами и 30 выдач.",
+   "files": [],
+   "agents": [],
+   "type": "user"
+  },
+  {
+   "id": "msg_a0",
+   "metadata": {
+    "displayText": "Переписал seed.ts: 6 пользователей (admin/librarian/reader + 3 читателя), 22 книги, ~47 экземпляров INV-NNN, 32 выдачи (10 ACTIVE, 18 RETURNED, 4 CANCELLED + просроченные), записи журнала, 3 записи очереди.",
+    "agent": "build"
+   },
+   "time": {
+    "created": 1795038120000
+   },
+   "text": "Переписал seed.ts: 6 пользователей (admin/librarian/reader + 3 читателя), 22 книги, ~47 экземпляров INV-NNN, 32 выдачи (10 ACTIVE, 18 RETURNED, 4 CANCELLED + просроченные), записи журнала, 3 записи очереди.",
+   "files": [],
+   "agents": [],
+   "type": "assistant"
+  }
+ ]
+}
