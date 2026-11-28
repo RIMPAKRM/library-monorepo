@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken, extractTokenFromHeader, IJWTPayload } from '@/config/jwt';
-import { UnauthorizedError } from '@/shared/exceptions/AppError';
+import { ForbiddenError, UnauthorizedError } from '@/shared/exceptions/AppError';
 
 // Extend Express Request type
 declare global {
@@ -51,7 +51,7 @@ export function requireRole(...allowedRoles: string[]) {
     }
 
     if (!allowedRoles.includes(req.user.role)) {
-      return next(new UnauthorizedError('Insufficient permissions'));
+      return next(new ForbiddenError('Insufficient permissions'));
     }
 
     next();
@@ -70,7 +70,7 @@ export function requireOwnershipOrModerator(getUserId: (req: Request) => string)
     const isModerator = req.user.role === 'MODERATOR';
 
     if (!isOwner && !isModerator) {
-      return next(new UnauthorizedError('Access denied'));
+      return next(new ForbiddenError('Access denied'));
     }
 
     next();

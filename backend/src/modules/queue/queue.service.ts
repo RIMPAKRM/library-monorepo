@@ -7,7 +7,7 @@ import { User } from '@/modules/users/user.model';
 import { bookService } from '@/modules/books/book.service';
 import { sequelize } from '@/config/database';
 import { env } from '@/config/env';
-import { NotFoundError, ConflictError } from '@/shared/exceptions/AppError';
+import { NotFoundError, ConflictError, ForbiddenError } from '@/shared/exceptions/AppError';
 import { IPaginatedResponse, IQueryParams } from '@/modules/shared/types';
 import { Op } from 'sequelize';
 
@@ -87,7 +87,7 @@ export class QueueService {
     }
 
     if (entry.userId !== userId) {
-      throw new ConflictError('You can only leave your own queue entry');
+      throw new ForbiddenError('You can only leave your own queue entry');
     }
 
     if (entry.status !== QueueStatus.WAITING && entry.status !== QueueStatus.NOTIFIED) {
@@ -204,7 +204,7 @@ export class QueueService {
       }
 
       if (userId && entry.userId !== userId) {
-        throw new ConflictError('You can only claim your own reservation');
+        throw new ForbiddenError('You can only claim your own reservation');
       }
 
       if (entry.status === QueueStatus.FULFILLED) {
