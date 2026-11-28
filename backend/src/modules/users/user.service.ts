@@ -30,10 +30,12 @@ export class UserService {
     const where: any = {};
     
     if (search) {
+      // MySQL collation is case-insensitive (utf8mb4_*_ci), so Op.like
+      // already matches without regard to case. Op.iLike is PostgreSQL-only.
       where[Op.or] = [
-        { firstName: { [Op.iLike]: `%${search}%` } },
-        { lastName: { [Op.iLike]: `%${search}%` } },
-        { email: { [Op.iLike]: `%${search}%` } },
+        { firstName: { [Op.like]: `%${search}%` } },
+        { lastName: { [Op.like]: `%${search}%` } },
+        { email: { [Op.like]: `%${search}%` } },
       ];
     }
     

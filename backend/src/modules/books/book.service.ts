@@ -45,15 +45,17 @@ export class BookService {
     const where: any = {};
     
     if (search) {
+      // MySQL collation is case-insensitive (utf8mb4_*_ci), so Op.like
+      // already matches without regard to case. Op.iLike is PostgreSQL-only.
       where[Op.or] = [
-        { title: { [Op.iLike]: `%${search}%` } },
-        { author: { [Op.iLike]: `%${search}%` } },
-        { isbn: { [Op.iLike]: `%${search}%` } },
+        { title: { [Op.like]: `%${search}%` } },
+        { author: { [Op.like]: `%${search}%` } },
+        { isbn: { [Op.like]: `%${search}%` } },
       ];
     }
     
     if (author) {
-      where.author = { [Op.iLike]: `%${author}%` };
+      where.author = { [Op.like]: `%${author}%` };
     }
 
     const { rows, count } = await Book.findAndCountAll({
