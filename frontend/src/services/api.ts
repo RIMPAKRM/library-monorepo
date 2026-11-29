@@ -166,6 +166,23 @@ class ApiService {
     return response.data.data;
   }
 
+  /** Download a file (CSV export etc.) and trigger browser save dialog */
+  async downloadFile(url: string, params: Record<string, string>, filename: string): Promise<void> {
+    const response = await this.client.get<Blob>(url, {
+      params,
+      responseType: 'blob',
+    });
+
+    const blobUrl = window.URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(blobUrl);
+  }
+
   // Auth methods
   async login(email: string, password: string): Promise<ILoginResponse> {
     const response = await this.client.post<IApiResponse<ILoginResponse>>('/auth/login', { email, password });

@@ -71,9 +71,12 @@ export function LibrarianDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-secondary-900">Панель библиотекаря</h1>
-        <p className="text-secondary-500 mt-1">Управление выдачами, очередями и просрочками</p>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-secondary-900">Панель библиотекаря</h1>
+          <p className="text-secondary-500 mt-1">Управление выдачами, очередями и просрочками</p>
+        </div>
+        <ReportDownload />
       </div>
 
       {message && (
@@ -161,6 +164,62 @@ export function LibrarianDashboardPage() {
           />
         )}
       </div>
+    </div>
+  );
+}
+
+function ReportDownload() {
+  const today = new Date().toISOString().slice(0, 10);
+  const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const [from, setFrom] = useState(monthAgo);
+  const [to, setTo] = useState(today);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, setIsPending] = useState(false);
+
+  const download = async () => {
+    setIsPending(true);
+    setError(null);
+    try {
+      await api.downloadFile(
+        '/reports',
+        { from, to, export: 'csv' },
+        `loans-report-${from}-${to}.csv`,
+      );
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    } finally {
+      setIsPending(false);
+    }
+  };
+
+  return (
+    <div className="flex items-end gap-2">
+      <div>
+        <label className="block text-xs text-secondary-500 mb-1">Отчёт с</label>
+        <input
+          type="date"
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+          className="input text-sm px-2 py-1.5"
+        />
+      </div>
+      <div>
+        <label className="block text-xs text-secondary-500 mb-1">по</label>
+        <input
+          type="date"
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          className="input text-sm px-2 py-1.5"
+        />
+      </div>
+      <button className="btn-outline btn-sm" onClick={download} disabled={isPending}>
+        {isPending ? (
+          <><i className="bi bi-arrow-repeat animate-spin mr-1" /> Загрузка...</>
+        ) : (
+          <><i className="bi bi-file-earmark-arrow-down mr-1" /> CSV</>
+        )}
+      </button>
+      {error && <span className="text-xs text-red-600">{error}</span>}
     </div>
   );
 }
