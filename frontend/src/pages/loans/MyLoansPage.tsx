@@ -92,17 +92,30 @@ function LoanCard({ loan }: { loan: ILoan }) {
   const isOverdue = loan.status === 'ACTIVE' && new Date(loan.dueDate) < new Date();
   const daysLeft = Math.ceil((new Date(loan.dueDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 
+  const invalidateLoans = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['my-loans'] }),
+      queryClient.invalidateQueries({ queryKey: ['my-loans-book'] }),
+      queryClient.invalidateQueries({ queryKey: ['books'] }),
+      queryClient.invalidateQueries({ queryKey: ['book'] }),
+      queryClient.invalidateQueries({ queryKey: ['copies'] }),
+    ]);
+  };
+
   const returnMutation = useMutation({
     mutationFn: () => api.patch(`/loans/${loan.id}/return`),
     onSuccess: async () => {
       setError(null);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['my-loans'] }),
-        queryClient.invalidateQueries({ queryKey: ['my-loans-book'] }),
-        queryClient.invalidateQueries({ queryKey: ['books'] }),
-        queryClient.invalidateQueries({ queryKey: ['book'] }),
-        queryClient.invalidateQueries({ queryKey: ['copies'] }),
-      ]);
+      await invalidateLoans();
+    },
+    onError: (err) => setError(getApiErrorMessage(err)),
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: () => api.patch(`/loans/${loan.id}/cancel`),
+    onSuccess: async () => {
+      setError(null);
+      await invalidateLoans();
     },
     onError: (err) => setError(getApiErrorMessage(err)),
   });
@@ -137,6 +150,7 @@ function LoanCard({ loan }: { loan: ILoan }) {
               loan.status === 'RETURNED' && 'badge-secondary',
               loan.status === 'OVERDUE' && 'badge-danger',
               loan.status === 'LOST' && 'badge-danger',
+              loan.status === 'CANCELLED' && 'badge-secondary',
             )}>
               {statusConfig?.label || loan.status}
             </span>
@@ -164,17 +178,30 @@ function LoanCard({ loan }: { loan: ILoan }) {
 
             {loan.status === 'ACTIVE' && (
               <>
-                <button
-                  className="btn-primary btn-sm mt-2"
-                  onClick={() => returnMutation.mutate()}
-                  disabled={returnMutation.isPending}
-                >
-                  {returnMutation.isPending ? (
-                    <><i className="bi bi-arrow-repeat animate-spin mr-1" /> Возврат...</>
-                  ) : (
-                    <><i className="bi bi-arrow-return-left mr-1" /> Вернуть</>
-                  )}
-                </button>
+                <div className="flex gap-2 mt-2">
+                  <button
+                    className="btn-primary btn-sm"
+                    onClick={() => returnMutation.mutate()}
+                    disabled={returnMutation.isPending || cancelMutation.isPending}
+                  >
+                    {returnMutation.isPending ? (
+                      <><i className="bi bi-arrow-repeat animate-spin mr-1" /> Возврат...</>
+                    ) : (
+                      <><i className="bi bi-arrow-return-left mr-1" /> Вернуть</>
+                    )}
+                  </button>
+                  <button
+                    className="btn-outline btn-sm text-red-600 border-red-300 hover:bg-red-50"
+                    onClick={() => cancelMutation.mutate()}
+                    disabled={returnMutation.isPending || cancelMutation.isPending}
+                  >
+                    {cancelMutation.isPending ? (
+                      <><i className="bi bi-arrow-repeat animate-spin mr-1" /> Отмена...</>
+                    ) : (
+                      <><i className="bi bi-x-circle mr-1" /> Отменить</>
+                    )}
+                  </button>
+                </div>
                 {error && <span className="text-xs text-red-600 max-w-[220px] text-right">{error}</span>}
               </>
             )}

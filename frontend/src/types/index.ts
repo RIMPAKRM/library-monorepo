@@ -19,6 +19,7 @@ export enum LoanStatus {
   RETURNED = 'RETURNED',
   OVERDUE = 'OVERDUE',
   LOST = 'LOST',
+  CANCELLED = 'CANCELLED',
 }
 
 /** Статусы очереди */

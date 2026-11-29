@@ -22,6 +22,7 @@ export const LOAN_STATUS_CONFIG: Record<string, { label: string; color: string }
   RETURNED: { label: 'Возвращена', color: 'secondary' },
   OVERDUE: { label: 'Просрочена', color: 'danger' },
   LOST: { label: 'Утеряна', color: 'danger' },
+  CANCELLED: { label: 'Отменена', color: 'secondary' },
 };
 
 /** Статусы очереди с цветами */
