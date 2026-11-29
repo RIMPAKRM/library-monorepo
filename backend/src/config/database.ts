@@ -35,12 +35,8 @@ export async function connectDatabase(): Promise<void> {
   try {
     await sequelize.authenticate();
     console.log('✅ Database connection established');
-    
-    if (env.NODE_ENV === 'development') {
-      // Sync models in development (alter: true updates tables)
-      await sequelize.sync({ alter: true });
-      console.log('✅ Database synchronized');
-    }
+    // Schema changes go only through migrations (npm run db:migrate).
+    // Do NOT call sequelize.sync() here.
   } catch (error) {
     console.error('❌ Database connection failed:', error);
     throw error;

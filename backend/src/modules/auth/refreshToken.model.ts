@@ -7,13 +7,19 @@ export interface IRefreshTokenAttributes {
   userId: string;
   token: string;
   expiresAt: Date;
-  revokedAt?: Date;
-  createdAt: Date;
+  revokedAt?: Date | null;
+  createdAt?: Date;
 }
 
 interface IRefreshTokenCreationAttributes extends Optional<IRefreshTokenAttributes, 'id' | 'createdAt' | 'revokedAt'> {}
 
 export class RefreshToken extends Model<IRefreshTokenAttributes, IRefreshTokenCreationAttributes> implements IRefreshTokenAttributes {
+  declare id: string;
+  declare userId: string;
+  declare token: string;
+  declare expiresAt: Date;
+  declare revokedAt: Date | null;
+  declare createdAt: Date;
   // Associations
   public readonly user?: User;
 }

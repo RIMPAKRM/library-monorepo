@@ -19,13 +19,22 @@ export interface IQueueEntryAttributes {
   status: QueueStatus;
   notifiedAt?: Date;
   expiresAt?: Date;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 interface IQueueEntryCreationAttributes extends Optional<IQueueEntryAttributes, 'id' | 'createdAt' | 'updatedAt' | 'notifiedAt' | 'expiresAt' | 'status'> {}
 
 export class QueueEntry extends Model<IQueueEntryAttributes, IQueueEntryCreationAttributes> implements IQueueEntryAttributes {
+  declare id: string;
+  declare userId: string;
+  declare bookId: string;
+  declare position: number;
+  declare status: QueueStatus;
+  declare notifiedAt: Date;
+  declare expiresAt: Date;
+  declare createdAt: Date;
+  declare updatedAt: Date;
   // Associations
   public readonly user?: User;
   public readonly book?: Book;

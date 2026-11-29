@@ -14,13 +14,19 @@ export interface IBookCopyAttributes {
   bookId: string;
   inventoryNumber: string;
   status: BookCopyStatus;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 interface IBookCopyCreationAttributes extends Optional<IBookCopyAttributes, 'id' | 'createdAt' | 'updatedAt' | 'status'> {}
 
 export class BookCopy extends Model<IBookCopyAttributes, IBookCopyCreationAttributes> implements IBookCopyAttributes {
+  declare id: string;
+  declare bookId: string;
+  declare inventoryNumber: string;
+  declare status: BookCopyStatus;
+  declare createdAt: Date;
+  declare updatedAt: Date;
   // Associations
   public readonly book?: Book;
 }

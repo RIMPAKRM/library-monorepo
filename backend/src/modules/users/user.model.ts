@@ -16,13 +16,21 @@ export interface IUserAttributes {
   firstName: string;
   lastName: string;
   role: UserRole;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 interface IUserCreationAttributes extends Optional<IUserAttributes, 'id' | 'createdAt' | 'updatedAt' | 'role'> {}
 
 export class User extends Model<IUserAttributes, IUserCreationAttributes> implements IUserAttributes {
+  declare id: string;
+  declare email: string;
+  declare passwordHash: string;
+  declare firstName: string;
+  declare lastName: string;
+  declare role: UserRole;
+  declare createdAt: Date;
+  declare updatedAt: Date;
   // Instance methods
   public toSafeObject(): Omit<IUserAttributes, 'passwordHash'> {
     const { passwordHash, ...safe } = this.toJSON();

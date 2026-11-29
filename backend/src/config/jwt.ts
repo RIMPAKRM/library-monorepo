@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import { env } from '@/config/env';
 import { UserRole } from '@/modules/users/user.model';
 
@@ -11,14 +11,14 @@ export interface IJWTPayload {
 /** Generate access token */
 export function generateAccessToken(payload: IJWTPayload): string {
   return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
-    expiresIn: env.JWT_ACCESS_EXPIRES,
+    expiresIn: env.JWT_ACCESS_EXPIRES as SignOptions['expiresIn'],
   });
 }
 
 /** Generate refresh token */
 export function generateRefreshToken(payload: IJWTPayload): string {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
-    expiresIn: env.JWT_REFRESH_EXPIRES,
+    expiresIn: env.JWT_REFRESH_EXPIRES as SignOptions['expiresIn'],
   });
 }
 

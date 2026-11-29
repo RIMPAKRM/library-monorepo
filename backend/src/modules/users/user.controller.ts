@@ -8,7 +8,7 @@ const updateUserSchema = z.object({
   firstName: z.string().min(2).optional(),
   lastName: z.string().min(2).optional(),
   email: z.string().email().optional(),
-  role: z.enum(Object.values(UserRole) as [string, ...string[]]).optional(),
+  role: z.nativeEnum(UserRole).optional(),
 });
 
 export class UserController {

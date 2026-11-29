@@ -10,13 +10,23 @@ export interface IBookAttributes {
   coverUrl?: string;
   copiesCount: number;
   availableCopiesCount: number;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 interface IBookCreationAttributes extends Optional<IBookAttributes, 'id' | 'createdAt' | 'updatedAt' | 'copiesCount' | 'availableCopiesCount' | 'isbn' | 'description' | 'coverUrl'> {}
 
 export class Book extends Model<IBookAttributes, IBookCreationAttributes> implements IBookAttributes {
+  declare id: string;
+  declare title: string;
+  declare author: string;
+  declare isbn: string;
+  declare description: string;
+  declare coverUrl: string;
+  declare copiesCount: number;
+  declare availableCopiesCount: number;
+  declare createdAt: Date;
+  declare updatedAt: Date;
 }
 
 Book.init(
