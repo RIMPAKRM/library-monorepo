@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { IUser, UserRole } from '@/types';
+import { IUser } from '@/types';
 import { STORAGE_KEYS } from '@/constants';
 
 /** Отсекает мусорные значения вроде "undefined", попавшие в localStorage */
@@ -20,7 +20,7 @@ interface AuthState {
   setUser: (user: IUser) => void;
   setLoading: (loading: boolean) => void;
   logout: () => void;
-  hasRole: (roles: UserRole | UserRole[]) => boolean;
+  hasRole: (roles: string | string[]) => boolean;
   updateTokens: (accessToken: string, refreshToken?: string) => void;
 }
 
@@ -75,7 +75,7 @@ export const useAuthStore = create<AuthState>()(
       hasRole: (roles) => {
         const user = get().user;
         if (!user) return false;
-        const roleArray = Array.isArray(roles) ? roles : [roles];
+        const roleArray: string[] = Array.isArray(roles) ? roles : [roles];
         return roleArray.includes(user.role);
       },
 

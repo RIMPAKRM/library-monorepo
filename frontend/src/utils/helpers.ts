@@ -46,7 +46,7 @@ export function formatRelativeTime(date: string | Date): string {
 }
 
 /** Debounce функция */
-export function debounce<T extends (...args: unknown[]) => unknown>(
+export function debounce<T extends (...args: any[]) => unknown>(
   func: T,
   wait: number
 ): (...args: Parameters<T>) => void {
@@ -104,10 +104,10 @@ export function safeJsonParse<T>(json: string, fallback: T): T {
 
 /** Очистка объекта от undefined/null */
 export function cleanObject<T extends Record<string, unknown>>(obj: T): Partial<T> {
-  const cleaned: Partial<T> = {};
+  const cleaned = {} as Partial<T>;
   for (const [key, value] of Object.entries(obj)) {
     if (value !== undefined && value !== null && value !== '') {
-      cleaned[key] = value;
+      (cleaned as Record<string, unknown>)[key] = value;
     }
   }
   return cleaned;

@@ -1,11 +1,10 @@
 import { ReactNode } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
-import { UserRole } from '@/types';
 
 interface RoleGuardProps {
   children?: ReactNode;
-  allowedRoles: UserRole | UserRole[];
+  allowedRoles: string | string[];
 }
 
 export function RoleGuard({ children, allowedRoles }: RoleGuardProps) {

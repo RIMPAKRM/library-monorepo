@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuthStore } from '@/store/authStore';
-import { IUser, UserRole } from '@/types';
 import { cn } from '@/utils/helpers';
 import { ROLE_LABELS } from '@/constants';
 
@@ -26,7 +25,7 @@ type ProfileForm = z.infer<typeof profileSchema>;
 type PasswordForm = z.infer<typeof passwordSchema>;
 
 export function ProfilePage() {
-  const { user, setUser } = useAuthStore();
+  const { user } = useAuthStore();
   const [activeTab, setActiveTab] = useState<'profile' | 'password'>('profile');
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -48,7 +47,7 @@ export function ProfilePage() {
     },
   });
 
-  const handleProfileSubmit = async (data: ProfileForm) => {
+  const handleProfileSubmit = async (_data: ProfileForm) => {
     try {
       // TODO: API call to update profile
       // const updatedUser = await api.patch('/users/me', data);
@@ -60,7 +59,7 @@ export function ProfilePage() {
     }
   };
 
-  const handlePasswordSubmit = async (data: PasswordForm) => {
+  const handlePasswordSubmit = async (_data: PasswordForm) => {
     try {
       // TODO: API call to change password
       // await api.post('/auth/change-password', { currentPassword: data.currentPassword, newPassword: data.newPassword });
