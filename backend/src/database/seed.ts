@@ -6,7 +6,6 @@ import { BookCopy, BookCopyStatus } from '@/modules/copies/copy.model';
 import { Loan, LoanStatus } from '@/modules/loans/loan.model';
 import { LoanAuditEntry } from '@/modules/loans/loanAudit.model';
 import { QueueEntry, QueueStatus } from '@/modules/queue/queue.model';
-import { RefreshToken } from '@/modules/auth/refreshToken.model';
 import bcrypt from 'bcryptjs';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -52,6 +51,9 @@ function auditRow(loanId: string, changedById: string, oldStatus: LoanStatus | n
 /** Run database seeds */
 export async function seedDatabase(): Promise<void> {
   try {
+    await clearDatabase();
+    console.log('✅ Database cleared');
+
     // --- Users: one per role + extra readers for realistic loans ---
     const admin = await User.create({
       email: 'admin@library.com',
@@ -265,16 +267,21 @@ export async function seedDatabase(): Promise<void> {
   }
 }
 
-/** Clear all data */
+/** Clear all data — TRUNCATE with FK checks off, safe to re-run */
 export async function clearDatabase(): Promise<void> {
-  await LoanAuditEntry.destroy({ where: {}, truncate: true, cascade: true });
-  await QueueEntry.destroy({ where: {}, truncate: true, cascade: true });
-  await Loan.destroy({ where: {}, truncate: true, cascade: true });
-  await BookCopy.destroy({ where: {}, truncate: true, cascade: true });
-  await Book.destroy({ where: {}, truncate: true, cascade: true });
-  await RefreshToken.destroy({ where: {}, truncate: true, cascade: true });
-  await User.destroy({ where: {}, truncate: true, cascade: true });
-  console.log('✅ Database cleared');
+  await sequelize.query('SET FOREIGN_KEY_CHECKS = 0');
+  for (const table of [
+    'loan_audit_log',
+    'queue',
+    'loans',
+    'book_copies',
+    'books',
+    'refresh_tokens',
+    'users',
+  ]) {
+    await sequelize.query(`TRUNCATE TABLE ${table}`);
+  }
+  await sequelize.query('SET FOREIGN_KEY_CHECKS = 1');
 }
 
 seedDatabase();
